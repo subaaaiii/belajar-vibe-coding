@@ -31,6 +31,11 @@ export async function getCurrentUserByToken(token: string) {
     throw new Error('Unauthorized');
   }
 
+  if (new Date() > new Date(session.expiresAt)) {
+    await db.delete(sessions).where(eq(sessions.token, token));
+    throw new Error('Unauthorized');
+  }
+
   const userResult = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
   const user = userResult[0];
   if (!user) {
@@ -45,9 +50,9 @@ export async function getCurrentUserByToken(token: string) {
   };
 }
 
-export async function loginUser(data: { name: string; password: string }) {
-  // Cari user berdasarkan name
-  const userResult = await db.select().from(users).where(eq(users.name, data.name)).limit(1);
+export async function loginUser(data: { email: string; password: string }) {
+  // Cari user berdasarkan email
+  const userResult = await db.select().from(users).where(eq(users.email, data.email)).limit(1);
   const user = userResult[0];
 
   if (!user) {
@@ -62,22 +67,24 @@ export async function loginUser(data: { name: string; password: string }) {
 
   // Generate token UUID
   const token = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
 
   // Simpan session ke database
   await db.insert(sessions).values({
     token,
     userId: user.id,
+    expiresAt,
   });
 
   return { data: token };
 }
 
 export async function logoutUser(token: string) {
-  const result = await db.delete(sessions).where(eq(sessions.token, token));
-  const affectedRows = (result as any)[0]?.affectedRows ?? 0;
-  if (affectedRows === 0) {
+  const sessionResult = await db.select().from(sessions).where(eq(sessions.token, token)).limit(1);
+  if (sessionResult.length === 0) {
     throw new Error('Unauthorized');
   }
 
+  await db.delete(sessions).where(eq(sessions.token, token));
   return { data: 'OK' };
 }

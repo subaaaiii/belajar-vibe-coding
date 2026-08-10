@@ -3,8 +3,9 @@ import { users } from './user';
 
 export const sessions = mysqlTable('sessions', {
   id: serial('id').primaryKey(),
-  userId: int('user_id').notNull(),
+  userId: int('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   token: varchar('token', { length: 255 }).notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

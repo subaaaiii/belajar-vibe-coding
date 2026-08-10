@@ -28,9 +28,9 @@ export const usersRoute = new Elysia()
     },
     {
       body: t.Object({
-        name: t.String(),
-        email: t.String(),
-        password: t.String(),
+        name: t.String({ minLength: 1, maxLength: 255 }),
+        email: t.String({ format: 'email', maxLength: 255 }),
+        password: t.String({ minLength: 6, maxLength: 255 }),
       }),
     }
   )
@@ -55,8 +55,8 @@ export const usersRoute = new Elysia()
     '/api/users/login',
     async ({ body, set }) => {
       try {
-        const { name, password } = body;
-        const result = await loginUser({ name, password });
+        const { email, password } = body;
+        const result = await loginUser({ email, password });
         return result;
       } catch (error: any) {
         set.status = 400;
@@ -65,8 +65,8 @@ export const usersRoute = new Elysia()
     },
     {
       body: t.Object({
-        name: t.String(),
-        password: t.String(),
+        email: t.String({ format: 'email', maxLength: 255 }),
+        password: t.String({ minLength: 1, maxLength: 255 }),
       }),
     }
   )
