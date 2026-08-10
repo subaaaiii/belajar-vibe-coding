@@ -1,61 +1,64 @@
-# Issue: Implement DELETE /api/users/logout (Logout User)
+# Issue: Implement Comprehensive Unit Tests for All APIs
 
-## Deskripsi Tugas
-Membuat endpoint API untuk logout user yang sedang login dengan menghapus sesi berdasarkan token autentikasi yang dikirimkan pada header request.
-
----
-
-## Spesifikasi Teknis
-
-- **Endpoint:** `DELETE /api/users/logout`
-- **Headers:**
-  - `Authorization: Bearer <token>` (di mana `<token>` disimpan di dalam tabel `sessions` di database).
-- **Response Body (Success - 200 OK):**
-  ```json
-  {
-      "data": "OK"
-  }
-  ```
-  *Catatan:* Jika sukses logout, data session dengan token tersebut harus dihapus dari tabel `sessions`.
-- **Response Body (Error - 401 Unauthorized):**
-  ```json
-  {
-      "error": "Unauthorized"
-  }
-  ```
+## 📋 Latar Belakang & Ringkasan Tugas
+Dibutuhkan pembuatan unit test/integration test menyeluruh untuk seluruh endpoint API yang tersedia pada aplikasi ini. Skenario pengujian harus mencakup jalur sukses (*success path*) maupun penanganan error (*error handling / validation*).
 
 ---
 
-## Struktur Folder & File
-- `src/routes/`: Berisi routing ElysiaJS (`src/routes/users-route.ts`).
-- `src/services/`: Berisi logic bisnis aplikasi (`src/services/users-service.ts`).
+## 📂 Struktur & Aturan Pengujian
+- **Direktori Test:** Simpan seluruh file test di dalam folder `tests/` (contoh: `tests/users.test.ts`).
+- **Test Runner:** Gunakan framework pengujian bawaan Bun (`bun test`).
+- **Konsistensi Data:** Setiap skenario test harus melakukan pembersihan data (*cleanup / delete test data*) terlebih dahulu sebelum pengujian dijalankan agar state database konsisten.
 
 ---
 
-## Tahapan Implementasi (Panduan untuk Junior Programmer / AI Model)
+## 🎯 Daftar API & Skenario Pengujian
 
-### Langkah 1: Implementasi Business Logic di Service (`src/services/users-service.ts`)
-1. Buat fungsi baru di dalam `src/services/users-service.ts`, contoh: `logoutUser(token: string)`.
-2. Di dalam fungsi tersebut:
-   - Query tabel `sessions` untuk mencocokkan `token` yang diberikan.
-   - Jika session tidak ditemukan, throw error dengan pesan `'Unauthorized'`.
-   - Jika session ditemukan, lakukan operasi delete pada tabel `sessions` berdasarkan `token` tersebut.
-   - Kembalikan response sukses `{ data: 'OK' }`.
+### 1. Root Endpoint (`GET /`)
+* **Success Scenario:**
+  - Mengakses root endpoint (`GET /`) harus mengembalikan status `200` dan pesan sambutan yang sesuai.
 
-### Langkah 2: Implementasi Routing di ElysiaJS (`src/routes/users-route.ts`)
-1. Buka `src/routes/users-route.ts`.
-2. Tambahkan route DELETE `/api/users/logout` pada instance Elysia `usersRoute`.
-3. Pada handler endpoint:
-   - Ambil header `authorization` dari request (menggunakan parameter `{ headers, set }` di Elysia).
-   - Validasi keberadaan header `authorization` dan pastikan berformat `Bearer <token>`. Jika tidak valid, set status `401` dan kembalikan `{ error: "Unauthorized" }`.
-   - Ekstrak token string dari header.
-   - Panggil fungsi service `logoutUser(token)`.
-   - Tangkap error (jika service melempar error atau token tidak valid), set status `401`, dan kembalikan `{ error: "Unauthorized" }`.
-   - Jika sukses, kembalikan response `{ data: "OK" }` dengan status `200` (default).
+### 2. Get All Users (`GET /users`)
+* **Success Scenario:**
+  - Mengambil daftar user (`GET /users`) mengembalikan daftar user tanpa mengekspos hash password.
+* **Error / Edge Case:**
+  - Pastikan kolom password tidak ada di dalam response object setiap user.
 
-### Langkah 3: Verifikasi & Testing
-1. Jalankan aplikasi (`bun run dev`).
-2. Lakukan uji coba menggunakan `curl` atau Postman:
-   - Test tanpa header Authorization -> Harus mengembalikan status 401 dan `{"error": "Unauthorized"}`.
-   - Test dengan token salah/tidak terdaftar -> Harus mengembalikan status 401 dan `{"error": "Unauthorized"}`.
-   - Test dengan token valid di tabel `sessions` -> Harus menghapus session dari database dan mengembalikan status 200 dengan `{"data": "OK"}`.
+### 3. Register User (`POST /api/users`)
+* **Success Scenario:**
+  - Registrasi user baru dengan data valid (`name`, `email` unik, `password` >= 6 karakter) berhasil dan mengembalikan `{ data: 'OK' }`.
+* **Validation & Error Scenarios:**
+  - Gagal jika mendaftarkan email yang sudah terdaftar sebelumnya (duplicate email).
+  - Gagal jika format email tidak valid (validasi TypeBox / Elysia mengembalikan error 422).
+  - Gagal jika panjang password kurang dari batas minimum (6 karakter).
+  - Gagal jika field wajib kosong atau melebihi batas `maxLength`.
+
+### 4. Login User (`POST /api/users/login`)
+* **Success Scenario:**
+  - Login dengan email dan password yang benar mengembalikan token sesi (`{ data: token }`).
+* **Error Scenarios:**
+  - Gagal jika email tidak terdaftar.
+  - Gagal jika password salah.
+  - Gagal jika format email tidak valid.
+
+### 5. Get Current User (`GET /api/users/current`)
+* **Success Scenario:**
+  - Mengirim header `Authorization: Bearer <token>` yang valid mengembalikan profil user yang sedang login.
+* **Error Scenarios:**
+  - Gagal (Unauthorized / 401) jika header `Authorization` tidak disertakan atau format salah.
+  - Gagal (Unauthorized / 401) jika token tidak valid atau sudah kedaluwarsa (`expiresAt`).
+
+### 6. Logout User (`DELETE /api/users/logout`)
+* **Success Scenario:**
+  - Mengirim header `Authorization: Bearer <token>` yang valid berhasil menghapus sesi dari database dan mengembalikan `{ data: 'OK' }`.
+* **Error Scenarios:**
+  - Gagal (Unauthorized / 401) jika token tidak disertakan, salah, atau sudah dihapus.
+
+---
+
+## 🛠️ Panduan Implementasi untuk Junior Programmer / AI Model
+1. Buat folder `tests/` di root project jika belum ada.
+2. Buat file test (misal `tests/api.test.ts`).
+3. Manfaatkan Elysia `app.handle(new Request(...))` atau mock/koneksi database uji coba.
+4. Pastikan sebelum menjalankan setiap test block (`beforeEach` atau setup awal), data test di database dibersihkan (cleanup users & sessions).
+5. Jalankan test menggunakan perintah `bun test`.
