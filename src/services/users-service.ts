@@ -43,4 +43,29 @@ export async function getCurrentUserByToken(token: string) {
     email: user.email,
     created_at: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
   };
+export async function loginUser(data: { name: string; password: string }) {
+  // Cari user berdasarkan name
+  const userResult = await db.select().from(users).where(eq(users.name, data.name)).limit(1);
+  const user = userResult[0];
+
+  if (!user) {
+    throw new Error('email atau password salah');
+  }
+
+  // Verifikasi password dengan bcrypt
+  const isPasswordValid = await bcrypt.compare(data.password, user.password);
+  if (!isPasswordValid) {
+    throw new Error('email atau password salah');
+  }
+
+  // Generate token UUID
+  const token = crypto.randomUUID();
+
+  // Simpan session ke database
+  await db.insert(sessions).values({
+    token,
+    userId: user.id,
+  });
+
+  return { data: token };
 }
