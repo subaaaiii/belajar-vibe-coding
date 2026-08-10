@@ -1,7 +1,10 @@
 import { drizzle } from 'drizzle-orm/mysql2';
 import mysql from 'mysql2/promise';
 import * as dotenv from 'dotenv';
-import * as schema from '../schema/user';
+import * as userSchema from '../schema/user';
+import * as sessionSchema from '../schema/session';
+
+const schema = { ...userSchema, ...sessionSchema };
 
 dotenv.config();
 

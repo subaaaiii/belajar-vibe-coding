@@ -24,6 +24,25 @@ export async function registerUser(data: { name: string; email: string; password
   return { data: 'OK' };
 }
 
+export async function getCurrentUserByToken(token: string) {
+  const sessionResult = await db.select().from(sessions).where(eq(sessions.token, token)).limit(1);
+  const session = sessionResult[0];
+  if (!session) {
+    throw new Error('Unauthorized');
+  }
+
+  const userResult = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
+  const user = userResult[0];
+  if (!user) {
+    throw new Error('Unauthorized');
+  }
+
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    created_at: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
+  };
 export async function loginUser(data: { name: string; password: string }) {
   // Cari user berdasarkan name
   const userResult = await db.select().from(users).where(eq(users.name, data.name)).limit(1);
