@@ -44,6 +44,8 @@ export const usersRoute = new Elysia()
         set.status = 401;
         return { error: 'Unauthorized' };
       }
+    }
+  )
   .post(
     '/api/users/login',
     async ({ body, set }) => {

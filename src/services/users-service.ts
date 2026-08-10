@@ -43,6 +43,8 @@ export async function getCurrentUserByToken(token: string) {
     email: user.email,
     created_at: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
   };
+}
+
 export async function loginUser(data: { name: string; password: string }) {
   // Cari user berdasarkan name
   const userResult = await db.select().from(users).where(eq(users.name, data.name)).limit(1);
