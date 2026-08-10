@@ -73,13 +73,11 @@ export async function loginUser(data: { name: string; password: string }) {
 }
 
 export async function logoutUser(token: string) {
-  const sessionResult = await db.select().from(sessions).where(eq(sessions.token, token)).limit(1);
-  const session = sessionResult[0];
-  if (!session) {
+  const result = await db.delete(sessions).where(eq(sessions.token, token));
+  const affectedRows = (result as any)[0]?.affectedRows ?? 0;
+  if (affectedRows === 0) {
     throw new Error('Unauthorized');
   }
-
-  await db.delete(sessions).where(eq(sessions.token, token));
 
   return { data: 'OK' };
 }
