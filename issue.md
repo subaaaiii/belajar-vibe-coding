@@ -1,64 +1,75 @@
-# Issue: Implement Comprehensive Unit Tests for All APIs
+# Issue: Implementasi Swagger API Documentation
 
-## 📋 Latar Belakang & Ringkasan Tugas
-Dibutuhkan pembuatan unit test/integration test menyeluruh untuk seluruh endpoint API yang tersedia pada aplikasi ini. Skenario pengujian harus mencakup jalur sukses (*success path*) maupun penanganan error (*error handling / validation*).
-
----
-
-## 📂 Struktur & Aturan Pengujian
-- **Direktori Test:** Simpan seluruh file test di dalam folder `tests/` (contoh: `tests/users.test.ts`).
-- **Test Runner:** Gunakan framework pengujian bawaan Bun (`bun test`).
-- **Konsistensi Data:** Setiap skenario test harus melakukan pembersihan data (*cleanup / delete test data*) terlebih dahulu sebelum pengujian dijalankan agar state database konsisten.
+## 📋 Latar Belakang & Tujuan
+Agar pengguna, frontend developer, atau pihak ketiga lebih mudah memahami, mencoba, dan menggunakan seluruh endpoint API yang tersedia pada aplikasi ini, diperlukan dokumentasi API interaktif menggunakan **Swagger UI**.
 
 ---
 
-## 🎯 Daftar API & Skenario Pengujian
-
-### 1. Root Endpoint (`GET /`)
-* **Success Scenario:**
-  - Mengakses root endpoint (`GET /`) harus mengembalikan status `200` dan pesan sambutan yang sesuai.
-
-### 2. Get All Users (`GET /users`)
-* **Success Scenario:**
-  - Mengambil daftar user (`GET /users`) mengembalikan daftar user tanpa mengekspos hash password.
-* **Error / Edge Case:**
-  - Pastikan kolom password tidak ada di dalam response object setiap user.
-
-### 3. Register User (`POST /api/users`)
-* **Success Scenario:**
-  - Registrasi user baru dengan data valid (`name`, `email` unik, `password` >= 6 karakter) berhasil dan mengembalikan `{ data: 'OK' }`.
-* **Validation & Error Scenarios:**
-  - Gagal jika mendaftarkan email yang sudah terdaftar sebelumnya (duplicate email).
-  - Gagal jika format email tidak valid (validasi TypeBox / Elysia mengembalikan error 422).
-  - Gagal jika panjang password kurang dari batas minimum (6 karakter).
-  - Gagal jika field wajib kosong atau melebihi batas `maxLength`.
-
-### 4. Login User (`POST /api/users/login`)
-* **Success Scenario:**
-  - Login dengan email dan password yang benar mengembalikan token sesi (`{ data: token }`).
-* **Error Scenarios:**
-  - Gagal jika email tidak terdaftar.
-  - Gagal jika password salah.
-  - Gagal jika format email tidak valid.
-
-### 5. Get Current User (`GET /api/users/current`)
-* **Success Scenario:**
-  - Mengirim header `Authorization: Bearer <token>` yang valid mengembalikan profil user yang sedang login.
-* **Error Scenarios:**
-  - Gagal (Unauthorized / 401) jika header `Authorization` tidak disertakan atau format salah.
-  - Gagal (Unauthorized / 401) jika token tidak valid atau sudah kedaluwarsa (`expiresAt`).
-
-### 6. Logout User (`DELETE /api/users/logout`)
-* **Success Scenario:**
-  - Mengirim header `Authorization: Bearer <token>` yang valid berhasil menghapus sesi dari database dan mengembalikan `{ data: 'OK' }`.
-* **Error Scenarios:**
-  - Gagal (Unauthorized / 401) jika token tidak disertakan, salah, atau sudah dihapus.
+## 🛠️ Tech Stack & Dependencies yang Digunakan
+- **Framework:** ElysiaJS
+- **Plugin Dokumentasi:** `@elysiajs/swagger` (Plugin resmi Elysia untuk integrasi Swagger / OpenAPI)
+- **Runtime:** Bun
 
 ---
 
-## 🛠️ Panduan Implementasi untuk Junior Programmer / AI Model
-1. Buat folder `tests/` di root project jika belum ada.
-2. Buat file test (misal `tests/api.test.ts`).
-3. Manfaatkan Elysia `app.handle(new Request(...))` atau mock/koneksi database uji coba.
-4. Pastikan sebelum menjalankan setiap test block (`beforeEach` atau setup awal), data test di database dibersihkan (cleanup users & sessions).
-5. Jalankan test menggunakan perintah `bun test`.
+## 🗺️ Tahapan Implementasi (Panduan Detail untuk Junior Programmer / AI Model)
+
+Ikuti langkah-langkah di bawah ini secara berurutan untuk mengimplementasikan fitur Swagger di project:
+
+### Langkah 1: Install Package `@elysiajs/swagger`
+1. Buka terminal di root direktori project.
+2. Jalankan perintah berikut menggunakan Bun untuk menginstal plugin `@elysiajs/swagger`:
+   ```bash
+   bun add @elysiajs/swagger
+   ```
+
+### Langkah 2: Integrasikan Plugin Swagger ke Instance Elysia
+1. Buka file entry point aplikasi, yaitu `src/index.ts`.
+2. Import fungsi `swagger` dari package `@elysiajs/swagger`:
+   ```ts
+   import { swagger } from '@elysiajs/swagger';
+   ```
+3. Tambahkan `.use(swagger())` pada instance Elysia `app`:
+   ```ts
+   const app = new Elysia()
+     .use(swagger())
+     .use(usersRoute)
+     .get('/', () => ({ message: 'Hello ElysiaJS & Drizzle with MySQL!' }))
+     // ... endpoint lainnya
+   ```
+
+### Langkah 3: Kustomisasi Konfigurasi Swagger (Opsional / Direkomendasikan)
+Agar dokumentasi terlihat profesional dan informatif, berikan opsi konfigurasi pada pemanggilan `swagger()`:
+```ts
+.use(
+  swagger({
+    documentation: {
+      info: {
+        title: 'Belajar Vibe Coding API Documentation',
+        version: '1.0.0',
+        description: 'Dokumentasi API lengkap untuk autentikasi user, manajemen sesi, dan operasi backend dengan ElysiaJS dan Drizzle ORM.',
+      },
+      tags: [
+        { name: 'Users', description: 'Endpoint manajemen dan autentikasi pengguna' },
+      ],
+    },
+  })
+)
+```
+
+### Langkah 4: Verifikasi & Uji Coba Manual
+1. Jalankan server dalam mode development:
+   ```bash
+   bun run dev
+   ```
+2. Buka browser dan akses URL:
+   `http://localhost:3000/swagger` (atau path default yang disediakan oleh plugin).
+3. Pastikan halaman Swagger UI terbuka dengan baik, menampilkan seluruh endpoint (`GET /`, `GET /users`, `POST /api/users`, `POST /api/users/login`, `GET /api/users/current`, `DELETE /api/users/logout`), serta dapat digunakan untuk mencoba request.
+
+### Langkah 5: Jalankan Unit Test
+1. Pastikan penambahan plugin Swagger tidak memengaruhi atau merusak test suite yang sudah ada.
+2. Jalankan perintah test:
+   ```bash
+   bun test
+   ```
+3. Pastikan seluruh test (`10 passed`) berhasil tanpa error.
