@@ -4,6 +4,9 @@ import { sessions } from '../schema/session';
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcrypt';
 
+/**
+ * Mendaftarkan pengguna baru ke database setelah memvalidasi keunikan email dan mengenkripsi password dengan bcrypt.
+ */
 export async function registerUser(data: { name: string; email: string; password: string }) {
   // Cek apakah email sudah terdaftar
   const existingUser = await db.select().from(users).where(eq(users.email, data.email)).limit(1);
@@ -24,6 +27,9 @@ export async function registerUser(data: { name: string; email: string; password
   return { data: 'OK' };
 }
 
+/**
+ * Mengambil data profil pengguna yang sedang login berdasarkan token autentikasi aktif yang valid dan belum kedaluwarsa.
+ */
 export async function getCurrentUserByToken(token: string) {
   const sessionResult = await db.select().from(sessions).where(eq(sessions.token, token)).limit(1);
   const session = sessionResult[0];
@@ -50,6 +56,9 @@ export async function getCurrentUserByToken(token: string) {
   };
 }
 
+/**
+ * Melakukan autentikasi pengguna berdasarkan email dan password, memverifikasi hash bcrypt, serta membuat sesi baru dengan token dan masa berlaku (expiration time).
+ */
 export async function loginUser(data: { email: string; password: string }) {
   // Cari user berdasarkan email
   const userResult = await db.select().from(users).where(eq(users.email, data.email)).limit(1);
@@ -79,6 +88,9 @@ export async function loginUser(data: { email: string; password: string }) {
   return { data: token };
 }
 
+/**
+ * Menghapus sesi pengguna dari database berdasarkan token untuk mengakhiri sesi aktif.
+ */
 export async function logoutUser(token: string) {
   const sessionResult = await db.select().from(sessions).where(eq(sessions.token, token)).limit(1);
   if (sessionResult.length === 0) {
