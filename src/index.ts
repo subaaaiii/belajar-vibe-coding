@@ -1,4 +1,4 @@
-import { Elysia } from 'elysia';
+import { Elysia, t } from 'elysia';
 import { swagger } from '@elysiajs/swagger';
 import { db } from './db';
 import { users } from './schema/user';
@@ -20,20 +20,52 @@ const app = new Elysia()
     })
   )
   .use(usersRoute)
-  .get('/', () => ({ message: 'Hello ElysiaJS & Drizzle with MySQL!' }))
-  .get('/users', async () => {
-    try {
-      const allUsers = await db.select({
-        id: users.id,
-        name: users.name,
-        email: users.email,
-        createdAt: users.createdAt,
-      }).from(users);
-      return { success: true, data: allUsers };
-    } catch (error: any) {
-      return { success: false, error: error.message };
+  .get('/', () => ({ message: 'Hello ElysiaJS & Drizzle with MySQL!' }), {
+    detail: {
+      summary: 'Health Check',
+      description: 'Endpoint utama untuk memeriksa apakah API berjalan.',
+    },
+    response: {
+      200: t.Object({
+        message: t.String(),
+      }),
+    },
+  })
+  .get(
+    '/users',
+    async () => {
+      try {
+        const allUsers = await db.select({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          createdAt: users.createdAt,
+        }).from(users);
+        return { success: true, data: allUsers };
+      } catch (error: any) {
+        return { success: false, error: error.message };
+      }
+    },
+    {
+      detail: {
+        summary: 'Get All Users',
+        description: 'Mengambil daftar seluruh user terdaftar (tanpa mengekspos password).',
+      },
+      response: {
+        200: t.Object({
+          success: t.Boolean(),
+          data: t.Array(
+            t.Object({
+              id: t.Number(),
+              name: t.String(),
+              email: t.String(),
+              createdAt: t.Any(),
+            })
+          ),
+        }),
+      },
     }
-  });
+  );
 
 const port = process.env.PORT || 3000;
 
