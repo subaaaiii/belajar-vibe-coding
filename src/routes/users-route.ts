@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia';
-import { registerUser, loginUser, getCurrentUserByToken } from '../services/users-service';
+import { registerUser, loginUser, getCurrentUserByToken, logoutUser } from '../services/users-service';
 
 export const usersRoute = new Elysia()
   .post(
@@ -63,5 +63,29 @@ export const usersRoute = new Elysia()
         name: t.String(),
         password: t.String(),
       }),
+    }
+  )
+  .delete(
+    '/api/users/logout',
+    async ({ headers, set }) => {
+      try {
+        const authHeader = headers.authorization || headers.Authorization;
+        if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+          set.status = 401;
+          return { error: 'Unauthorized' };
+        }
+
+        const token = authHeader.slice(7).trim();
+        if (!token) {
+          set.status = 401;
+          return { error: 'Unauthorized' };
+        }
+
+        const result = await logoutUser(token);
+        return result;
+      } catch (error: any) {
+        set.status = 401;
+        return { error: 'Unauthorized' };
+      }
     }
   );

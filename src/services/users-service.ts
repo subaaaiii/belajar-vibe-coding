@@ -71,3 +71,15 @@ export async function loginUser(data: { name: string; password: string }) {
 
   return { data: token };
 }
+
+export async function logoutUser(token: string) {
+  const sessionResult = await db.select().from(sessions).where(eq(sessions.token, token)).limit(1);
+  const session = sessionResult[0];
+  if (!session) {
+    throw new Error('Unauthorized');
+  }
+
+  await db.delete(sessions).where(eq(sessions.token, token));
+
+  return { data: 'OK' };
+}
